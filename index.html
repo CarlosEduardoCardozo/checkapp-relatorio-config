@@ -28,21 +28,28 @@
       background: white;
       color: #0f172a;
     }
-    select:focus, input[type="text"]:focus { border-color: #7c3aed; }
-    input[type="checkbox"] { width: 16px; height: 16px; accent-color: #7c3aed; }
+    select:focus, input[type="text"]:focus { border-color: #1463FF; }
+    input[type="checkbox"] { width: 16px; height: 16px; accent-color: #1463FF; }
     button {
       width: 100%;
       padding: 10px;
       font-size: 14px;
       font-weight: 500;
       color: white;
-      background: #7c3aed;
+      background: #1463FF;
       border: none;
       border-radius: 8px;
       cursor: pointer;
     }
-    button:hover { background: #6d28d9; }
+    button:hover { background: #104FCC; }
     button:disabled { opacity: 0.6; cursor: not-allowed; }
+    button.secondary {
+      background: white;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+      margin-top: 10px;
+    }
+    button.secondary:hover { background: #fef2f2; }
     .msg { font-size: 13px; margin-top: 12px; }
     .msg.error { color: #dc2626; }
     .msg.success { color: #059669; }
@@ -129,39 +136,57 @@
           </div>
           <div id="feedback"></div>
           <button type="submit" id="submitBtn">Salvar</button>
+          ${config.ativo ? '<button type="button" id="desativarBtn" class="secondary">Desativar envio agora</button>' : ''}
         </form>
       `
+
+      function currentFormValues() {
+        return {
+          tipos_relatorio: Array.from(document.querySelectorAll('input[name="tipo"]:checked')).map(el => el.value),
+          frequencia: document.getElementById('frequencia').value,
+          whatsapp_numero: document.getElementById('numero').value.trim(),
+        }
+      }
+
+      async function persist(payload, btn, successMsg) {
+        const feedback = document.getElementById('feedback')
+        feedback.innerHTML = ''
+        const originalText = btn.textContent
+        btn.disabled = true
+        btn.textContent = 'Salvando...'
+        try {
+          const updated = await saveConfig({
+            consultorio_id: consultorioId,
+            configurado_por: usuarioId || null,
+            ...payload,
+          })
+          // render() substitui o #app inteiro — precisa rodar antes de escrever a mensagem,
+          // senão a mensagem escrita no feedback antigo some junto com o re-render.
+          render(updated)
+          document.getElementById('feedback').innerHTML = `<p class="msg success">${successMsg}</p>`
+        } catch (err) {
+          feedback.innerHTML = `<p class="msg error">${err.message}</p>`
+          btn.disabled = false
+          btn.textContent = originalText
+        }
+      }
 
       document.getElementById('form').addEventListener('submit', async (e) => {
         e.preventDefault()
         const btn = document.getElementById('submitBtn')
-        const feedback = document.getElementById('feedback')
-        feedback.innerHTML = ''
-        btn.disabled = true
-        btn.textContent = 'Salvando...'
-
-        const tipos = Array.from(document.querySelectorAll('input[name="tipo"]:checked')).map(el => el.value)
-        const frequencia = document.getElementById('frequencia').value
-        const numero = document.getElementById('numero').value.trim()
-        const ativo = document.getElementById('ativo').checked
-
-        try {
-          await saveConfig({
-            consultorio_id: consultorioId,
-            tipos_relatorio: tipos,
-            frequencia,
-            whatsapp_numero: numero,
-            ativo,
-            configurado_por: usuarioId || null,
-          })
-          feedback.innerHTML = '<p class="msg success">Configuração salva.</p>'
-        } catch (err) {
-          feedback.innerHTML = `<p class="msg error">${err.message}</p>`
-        } finally {
-          btn.disabled = false
-          btn.textContent = 'Salvar'
-        }
+        await persist(
+          { ...currentFormValues(), ativo: document.getElementById('ativo').checked },
+          btn,
+          'Configuração salva.',
+        )
       })
+
+      const desativarBtn = document.getElementById('desativarBtn')
+      if (desativarBtn) {
+        desativarBtn.addEventListener('click', async () => {
+          await persist({ ...currentFormValues(), ativo: false }, desativarBtn, 'Envio desativado.')
+        })
+      }
     }
 
     async function init() {
