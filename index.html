@@ -84,6 +84,14 @@
       { id: 'mensal', label: 'Mensal' },
     ]
 
+    function formatPhone(phone) {
+      if (!phone) return ''
+      const d = String(phone).replace(/\D/g, '')
+      if (d.length === 13) return `(${d.slice(2, 4)}) ${d.slice(4, 9)}-${d.slice(9)}`
+      if (d.length === 12) return `(${d.slice(2, 4)}) ${d.slice(4, 8)}-${d.slice(8)}`
+      return phone
+    }
+
     const params = new URLSearchParams(window.location.search)
     const consultorioId = params.get('consultorio_id')
     const usuarioId = params.get('usuario_id')
@@ -131,7 +139,7 @@
           </div>
           <div class="field">
             <label class="field-label" for="numero">Número de WhatsApp que recebe o relatório</label>
-            <input type="text" id="numero" name="numero" placeholder="Ex: 5547999217533" value="${config.whatsapp_numero || ''}" required />
+            <input type="text" id="numero" name="numero" placeholder="Ex: 5547999217533" value="${formatPhone(config.whatsapp_numero)}" required />
           </div>
           <div class="field">
             <label class="checkbox-row">
@@ -149,7 +157,7 @@
         return {
           tipos_relatorio: Array.from(document.querySelectorAll('input[name="tipo"]:checked')).map(el => el.value),
           frequencia: document.getElementById('frequencia').value,
-          whatsapp_numero: document.getElementById('numero').value.trim(),
+          whatsapp_numero: document.getElementById('numero').value.replace(/\D/g, ''),
         }
       }
 
